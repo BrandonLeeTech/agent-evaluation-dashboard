@@ -6,6 +6,7 @@
 import unittest
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 from backend.server import MCPError
 from backend.mcp_servers import local_repo_server
@@ -52,6 +53,38 @@ class TestMCPClient(unittest.TestCase):
         self.assertTrue(any(item["path"] == "app/auth.py" for item in result["source_matches"]))
         self.assertTrue(any(item["path"] == "tests/test_auth.py" for item in result["test_matches"]))
 
+
+
+    def test_repo_tools_exclude_local_secrets_and_symlinks(self):
+        with tempfile.TemporaryDirectory() as tempdir:
+            base = Path(tempdir)
+            root = base / "repo"
+            root.mkdir()
+            (root / "nested").mkdir()
+            (root / ".env").write_text("TODO secret-marker")
+            (root / "nested" / ".env.local").write_text("secret-marker")
+            (root / "config.env").write_text("secret-marker")
+            (root / ".env.example").write_text("API_KEY=")
+            (root / "normal.py").write_text("searchable-marker")
+            (base / "outside.txt").write_text("secret-marker")
+            (root / "alias.txt").symlink_to(root / ".env")
+            (root / "README.md").symlink_to(base / "outside.txt")
+
+            with patch.object(local_repo_server, "ROOT", root):
+                for name in (".env", "nested/.env.local", "config.env",
+                             "alias.txt", "README.md", str(root / ".env")):
+                    with self.subTest(name=name), self.assertRaises(ValueError):
+                        local_repo_server.read_file({"path": name})
+
+                search = local_repo_server.search_files
+                self.assertFalse(search({"query": "secret-marker"})["matches"])
+                self.assertEqual(search({"query": "searchable-marker"})["matches"][0]["path"], "normal.py")
+                self.assertEqual(local_repo_server.read_file({"path": ".env.example"})["content"], "API_KEY=")
+                summary = local_repo_server.repo_summary({})
+                self.assertEqual(summary["top_level_files"], [".env.example", "normal.py"])
+                self.assertFalse(local_repo_server.scan_static_app({})["required_files"]["README.md"])
+                quality = local_repo_server.scan_repo_quality({})
+                self.assertNotIn("secret-marker", str(quality))
 
 if __name__ == '__main__':
     unittest.main()

@@ -173,12 +173,12 @@ export function renderResultRow(result) {
     <div class="result-row">
       <div class="task-title">
         <strong>${escapeHtml(result.title)}</strong>
-        <span>${escapeHtml(result.taskId)} · ${escapeHtml(result.source || result.category)} · ${result.weight || 0}% weight</span>
+        <span>${escapeHtml(result.taskId)} · ${escapeHtml(result.source || result.category)} · ${escapeHtml(result.weight || 0)}% weight</span>
         <small>${escapeHtml(result.reason || "")}${evidence ? ` · Evidence: ${evidence}` : ""}</small>
       </div>
       <span class="result-status ${statusClass}">${status}</span>
       <span class="score-cell">${result.score == null ? "—" : `${Math.round(result.score * 100)}%`}</span>
-      <span class="small-muted">${result.latency ? `${(result.latency / 1000).toFixed(2)}s · ` : ""}${result.tokens || 0} tok</span>
+      <span class="small-muted">${result.latency ? `${(result.latency / 1000).toFixed(2)}s · ` : ""}${escapeHtml(result.tokens || 0)} tok</span>
       <div class="tag-list">${tagHtml}</div>
     </div>
   `;
@@ -331,23 +331,29 @@ export function renderHistory(runs, selectedRunId) {
       return;
     }
 
-    els.historyTable.innerHTML = runs.map((run) => {
-      const workflow = escapeHtml(getWorkflowLabel(run.config?.workflow));
-      const model = escapeHtml(getRunModelLabel(run));
-      const selected = run.id === selectedRunId ? "selected" : "";
-      return `
-        <tr class="${selected}" data-run-id="${run.id}">
-          <td>${formatDate(run.createdAt)}</td>
-          <td>${workflow}</td>
-          <td>${model}</td>
-          <td>${run.metrics?.successRate ?? 0}%</td>
-          <td>${run.metrics?.coverage ?? 100}%</td>
-          <td>${escapeHtml(run.evaluation?.modelStatus || "—")}</td>
-          <td>${formatCost(run.metrics?.cost)}</td>
-          <td>${run.metrics?.gatePassed ? "Pass" : "Fail"}</td>
-        </tr>
-      `;
-    }).join("");
+    const rows = document.createDocumentFragment()
+    for (const run of runs) {
+      const row = document.createElement("tr")
+      if (run.id === selectedRunId) row.classList.add("selected")
+      row.dataset.runId = String(run.id)
+      const values = [
+        formatDate(run.createdAt),
+        getWorkflowLabel(run.config?.workflow),
+        getRunModelLabel(run),
+        `${run.metrics?.successRate ?? 0}%`,
+        `${run.metrics?.coverage ?? 100}%`,
+        run.evaluation?.modelStatus || "—",
+        formatCost(run.metrics?.cost),
+        run.metrics?.gatePassed ? "Pass" : "Fail",
+      ]
+      for (const value of values) {
+        const cell = document.createElement("td")
+        cell.textContent = value
+        row.append(cell)
+      }
+      rows.append(row)
+    }
+    els.historyTable.replaceChildren(rows)
   } catch (error) {
     console.error("Failed to render history table:", error);
     els.historyTable.innerHTML = `

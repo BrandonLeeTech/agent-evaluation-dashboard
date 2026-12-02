@@ -19,6 +19,9 @@ from pathlib import Path
 PROTOCOL_VERSION = "2025-06-18"
 ROOT = Path(os.environ.get("MCP_REPO_ROOT", ".")).expanduser().resolve()
 SKIP_DIRS = {".git", ".venv", "__pycache__", "node_modules", "dist", "build"}
+ENV_EXAMPLES = {".env.example", ".env.sample", "example.env"}
+PRIVATE_KEY_NAMES = {"id_rsa", "id_dsa", "id_ecdsa", "id_ed25519"}
+PRIVATE_KEY_SUFFIXES = {".pem", ".key", ".p12", ".pfx"}
 MAX_FILE_BYTES = 900_000
 QA_STOPWORDS = {
     "the", "and", "for", "with", "from", "into", "that", "this", "test",
@@ -43,11 +46,40 @@ def result_response(message_id, result):
     send({"jsonrpc": "2.0", "id": message_id, "result": result})
 
 
+def is_excluded(path):
+    for part in path.parts:
+        name = part.lower()
+        if name in SKIP_DIRS:
+            return True
+        if name not in ENV_EXAMPLES and (
+            name == ".env"
+            or name.startswith(".env.")
+            or name.endswith(".env")
+            or name == ".envrc"
+        ):
+            return True
+        if name in PRIVATE_KEY_NAMES or Path(name).suffix in PRIVATE_KEY_SUFFIXES:
+            return True
+    return False
+
+
 def safe_path(relative_path):
-    candidate = (ROOT / relative_path).resolve()
-    if candidate != ROOT and ROOT not in candidate.parents:
-        raise ValueError("Path escapes repository root")
-    return candidate
+    root = ROOT.resolve()
+    requested = Path(relative_path)
+    if requested.is_absolute():
+        try:
+            requested = requested.relative_to(ROOT)
+        except ValueError as exc:
+            raise ValueError("Path escapes repository root") from exc
+    if ".." in requested.parts or is_excluded(requested):
+        raise ValueError("Path is excluded from repository access")
+
+    candidate = root
+    for part in requested.parts:
+        candidate = candidate / part
+        if candidate.is_symlink():
+            raise ValueError("Symbolic links are excluded from repository access")
+    return ROOT / requested
 
 
 def set_repo_root(arguments):
@@ -75,15 +107,21 @@ def set_repo_root(arguments):
 
 
 def iter_files():
-    for path in ROOT.rglob("*"):
-        if any(part in SKIP_DIRS for part in path.relative_to(ROOT).parts):
-            continue
-        if path.is_file():
-            yield path
+    for directory, subdirs, files in os.walk(ROOT):
+        folder = Path(directory)
+        subdirs[:] = [
+            name for name in subdirs
+            if not is_excluded(Path(name)) and not (folder / name).is_symlink()
+        ]
+        for name in files:
+            path = folder / name
+            if not is_excluded(Path(name)) and not path.is_symlink() and path.is_file():
+                yield path
 
 
 def read_text(path, max_chars=12000):
-    raw = path.read_bytes()[:MAX_FILE_BYTES]
+    with safe_path(path).open("rb") as stream:
+        raw = stream.read(MAX_FILE_BYTES)
     text = raw.decode("utf-8", errors="ignore")
     return text[:max_chars]
 
@@ -110,8 +148,11 @@ def repo_summary(_arguments):
         "file_count": len(files),
         "total_bytes": total_bytes,
         "extensions": dict(sorted(by_extension.items())),
-        "top_level_files": sorted(path.name for path in ROOT.iterdir() if path.is_file()),
-        "top_level_dirs": sorted(path.name for path in ROOT.iterdir() if path.is_dir()),
+        "top_level_files": sorted(path.name for path in files if path.parent == ROOT),
+        "top_level_dirs": sorted(
+            path.name for path in ROOT.iterdir()
+            if not is_excluded(Path(path.name)) and not path.is_symlink() and path.is_dir()
+        ),
     }
 
 
@@ -145,7 +186,7 @@ def search_files(arguments):
 
         try:
             text = read_text(path, 60000)
-        except OSError:
+        except (OSError, ValueError):
             text = ""
 
         for index, line in enumerate(text.splitlines(), start=1):
@@ -278,15 +319,22 @@ def scan_static_app(_arguments):
     }
     files = {}
     for name, candidates in required_files.items():
-        resolved = [safe_path(candidate) for candidate in candidates]
-        files[name] = next((path for path in resolved if path.exists()), resolved[0])
+        files[name] = None
+        for candidate in candidates:
+            try:
+                path = safe_path(candidate)
+            except ValueError:
+                continue
+            if path.is_file():
+                files[name] = path
+                break
 
-    app_js = read_text(files["app.js"], 60000) if files["app.js"].exists() else ""
-    index_html = read_text(files["index.html"], 60000) if files["index.html"].exists() else ""
-    readme = read_text(files["README.md"], 60000) if files["README.md"].exists() else ""
+    app_js = read_text(files["app.js"], 60000) if files["app.js"] else ""
+    index_html = read_text(files["index.html"], 60000) if files["index.html"] else ""
+    readme = read_text(files["README.md"], 60000) if files["README.md"] else ""
     issues = []
 
-    missing = [name for name, path in files.items() if not path.exists()]
+    missing = [name for name, path in files.items() if path is None]
     for name in missing:
         issues.append({"severity": "high", "message": f"Missing {name}"})
 
@@ -300,9 +348,9 @@ def scan_static_app(_arguments):
         issues.append({"severity": "medium", "message": "Dashboard main layout not detected"})
 
     return {
-        "required_files": {name: path.exists() for name, path in files.items()},
+        "required_files": {name: path is not None for name, path in files.items()},
         "resolved_files": {
-            name: str(path.relative_to(ROOT)) if path.exists() else None
+            name: str(path.relative_to(ROOT)) if path else None
             for name, path in files.items()
         },
         "js_function_count": len(re.findall(r"function\s+[a-zA-Z0-9_]+", app_js)),
@@ -331,7 +379,7 @@ def scan_repo_quality(_arguments):
         "build.gradle",
         "gemfile",
     }))
-    env_examples = sorted(file_names.intersection({".env.example", ".env.sample", "example.env"}))
+    env_examples = sorted(file_names.intersection(ENV_EXAMPLES))
     ci_files = [
         name for name in lower_files
         if name.startswith(".github/workflows/")
@@ -349,7 +397,7 @@ def scan_repo_quality(_arguments):
             continue
         try:
             text = read_text(path, 100000)
-        except OSError:
+        except (OSError, ValueError):
             continue
         for index, line in enumerate(text.splitlines(), start=1):
             if re.search(r"\b(TODO|FIXME|HACK|XXX)\b", line, re.IGNORECASE):

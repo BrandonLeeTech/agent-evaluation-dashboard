@@ -199,11 +199,12 @@ class TestServer(unittest.TestCase):
 
     def test_sanitize_secrets(self):
         """Test that sanitize_secrets redacts API keys"""
-        text_with_key_url = "https://generativelanguage.googleapis.com/v1beta/models/gemini?key=AIzaSyA1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q"
-        text_with_raw_key = "Found secret key AIzaSyA1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q in the codebase"
-        
+        fake_key = "AIza" + "Sy" + "0" * 33
+        text_with_key_url = f"https://example.invalid/models/test?key={fake_key}"
+        text_with_raw_key = f"Found test fixture {fake_key} in the codebase"
+
         self.assertIn("key=[REDACTED]", server.sanitize_secrets(text_with_key_url))
-        self.assertNotIn("AIzaSyA1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q", server.sanitize_secrets(text_with_raw_key))
+        self.assertNotIn(fake_key, server.sanitize_secrets(text_with_raw_key))
         self.assertIn("AIzaSy[REDACTED]", server.sanitize_secrets(text_with_raw_key))
 
     def test_extract_json_block(self):
