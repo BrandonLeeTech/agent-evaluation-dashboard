@@ -1,199 +1,199 @@
-<!-- 檔案用途：專案主要說明文件 -->
-<!-- 功能：專案概述、快速開始指南、新資料夾結構說明 -->
+<!-- Purpose: Main project documentation -->
+<!-- Covers the project overview, quick start guide, and folder structure. -->
 
 # Agent Evaluation Dashboard
 
-AI 工作流程可靠性測試的 MVP 專案
+An MVP for evaluating the reliability of AI workflows.
 
-提供本地無 token 的模擬評估，以及透過 MCP (Model Context Protocol) 整合的 repository 掃描功能。
+Provides token-free simulated evaluations locally, plus repository scanning through MCP (Model Context Protocol).
 
-> **📣 專案結構**：前端、後端、設定與文件已分層整理，根目錄只保留入口文件和常用腳本。
+> **📣 Project structure**: Frontend, backend, configuration, and documentation are organized into separate folders. The root directory contains only entry-point files and commonly used scripts.
 
 ---
 
-## 📁 專案結構
+## 📁 Project Structure
 
 ```
 Agent_Evaluation_Dashboard/
-├── frontend/              # 前端檔案
-│   ├── index.html        # 主要 HTML 介面
-│   ├── app.js            # 前端邏輯（模擬評估 + MCP 連接）
-│   └── styles.css        # UI 樣式表
+├── frontend/              # Frontend files
+│   ├── index.html        # Main HTML interface
+│   ├── app.js            # Frontend logic (simulated evaluation + MCP connection)
+│   └── styles.css        # UI styles
 │
-├── backend/              # 後端檔案
-│   ├── server.py         # HTTP 伺服器 + MCP 客戶端
-│   └── mcp_servers/      # MCP 伺服器實作
-│       └── local_repo_server.py  # 本地 repo 掃描工具
+├── backend/              # Backend files
+│   ├── server.py         # HTTP server + MCP client
+│   └── mcp_servers/      # MCP server implementation
+│       └── local_repo_server.py  # Local repository scanning tools
 │
-├── config/               # 配置檔案
-│   ├── mcp.config.json   # MCP 伺服器配置
-│   └── requirements.txt  # Python 依賴（目前為空）
+├── config/               # Configuration files
+│   ├── mcp.config.json   # MCP server configuration
+│   └── requirements.txt  # Python dependencies (currently empty)
 │
-├── docs/                 # 文件
-│   └── ARCHITECTURE.md   # 架構說明
+├── docs/                 # Documentation
+│   └── ARCHITECTURE.md   # Architecture overview
 │
-├── tests/                # 單元測試
+├── tests/                # Unit tests
 │   ├── test_server.py
 │   └── test_mcp_client.py
 │
-├── smoke-tests/          # 手動 smoke tests
-│   └── check-structure.sh # 結構檢查
+├── smoke-tests/          # Manual smoke tests
+│   └── check-structure.sh # Structure check
 │
-├── .github/workflows/    # CI/CD 配置
-│   └── ci.yml            # GitHub Actions 自動測試
+├── .github/workflows/    # CI/CD configuration
+│   └── ci.yml            # Automated tests with GitHub Actions
 │
-├── AGENTS.md             # AI Agent 協作指南
-├── CLAUDE.md             # Claude 協作指南
-├── CONTRIBUTING.md       # 貢獻指南
-└── start.sh              # 快速啟動
+├── AGENTS.md             # AI agent collaboration guide
+├── CLAUDE.md             # Claude collaboration guide
+├── CONTRIBUTING.md       # Contribution guide
+└── start.sh              # Quick start
 ```
 
 ---
 
-## 🔑 環境變數設定（使用 LLM 功能必填）
+## 🔑 Environment Variables (Required for LLM Features)
 
-若要使用 **Grounded QA 真實 LLM 評估**（Gemini / Ollama），需要設定環境變數。
+To use **Grounded QA with a real LLM** (Gemini / Ollama), configure the required environment variables.
 
-### 步驟
+### Steps
 
 ```bash
-# 1. 複製模板
+# 1. Copy the template
 cp .env.example .env
 
-# 2. 用編輯器開啟，填入你的金鑰
+# 2. Open the file in an editor and add your API key
 open .env          # macOS
-# 或
+# or
 nano .env
 ```
 
-### `.env` 內容說明
+### `.env` File Reference
 
-| 變數 | 必填 | 說明 | 取得方式 |
+| Variable | Required | Description | How to get it |
 |---|---|---|---|
-| `GEMINI_API_KEY` | ✅ 使用 Gemini 時 | Gemini API 金鑰 | [Google AI Studio](https://aistudio.google.com/app/apikey) |
-| `OPENAI_API_KEY` | ✅ 使用 OpenAI 時 | OpenAI API 金鑰 | OpenAI Platform |
-| `OLLAMA_HOST` | ❌ 選填 | Ollama 本地位址，預設 `http://localhost:11434` | 安裝並啟動 Ollama |
-| `OLLAMA_MODEL` | ❌ 選填 | Ollama 模型名稱，預設 `llama3` | 使用 `ollama pull` 下載模型 |
-| `PORT` | ❌ 選填 | 後端 Port，預設 `5173` | 自行設定 |
+| `GEMINI_API_KEY` | ✅ When using Gemini | Gemini API key | [Google AI Studio](https://aistudio.google.com/app/apikey) |
+| `OPENAI_API_KEY` | ✅ When using OpenAI | OpenAI API key | OpenAI Platform |
+| `OLLAMA_HOST` | ❌ Optional | Local Ollama URL; defaults to `http://localhost:11434` | Install and start Ollama |
+| `OLLAMA_MODEL` | ❌ Optional | Ollama model name; defaults to `llama3` | Download a model with `ollama pull` |
+| `PORT` | ❌ Optional | Backend port; defaults to `5173` | Set as needed |
 
-> **安全說明：** `.env` 已加入 `.gitignore`，不會被提交到 git。  
-> 請使用 `.env.example`（空白模板）了解有哪些變數，永遠不要把真實金鑰填進 `.env.example`。
+> **Security:** `.env` is listed in `.gitignore` and will not be committed to Git.\
+> Use `.env.example` (the blank template) to see which variables are available. Never put real secrets in `.env.example`.
 
 ---
 
-## 🚀 快速開始
+## 🚀 Quick Start
 
-### 方法一：靜態模式（僅前端）
+### Option 1: Static Mode (Frontend Only)
 
-直接在瀏覽器中開啟前端檔案：
+Open the frontend file directly in a browser:
 
 ```bash
 open frontend/index.html
 ```
 
-這個模式只提供模擬的評估功能，不需要啟動後端伺服器。
+This mode provides simulated evaluations only and does not require the backend server.
 
-### 方法二：MCP 模式（完整功能）
+### Option 2: MCP Mode (Full Features)
 
-啟動包含 MCP 連接的後端伺服器：
+Start the backend server with MCP support:
 
 ```bash
 python3 backend/server.py
 ```
 
-然後在瀏覽器開啟：
+Then open this URL in a browser:
 
 ```
 http://127.0.0.1:5173
 ```
 
-## 📖 使用方式
+## 📖 Usage
 
-### 執行 Repository Benchmark
+### Run a Repository Benchmark
 
-1. 使用後端模式啟動伺服器，設定 Repo Path。
-2. 預設只跑本機檢查；選 Gemini、OpenAI 或 Ollama 後，再勾選 **Include AI semantic checks** 才會呼叫 AI。
-3. 點擊 **Run Repo Benchmark**，查看 0–100 分、評估覆蓋率、各項證據和 token 用量。
-4. 在 **Run History** 點選過去紀錄，查看該次結果。
+1. Start the server in backend mode and set the repository path.
+2. Local checks run by default. To call an AI model, select Gemini, OpenAI, or Ollama, then enable **Include AI semantic checks**.
+3. Click **Run Repo Benchmark** to view the 0–100 score, evaluation coverage, evidence for each check, and token usage.
+4. Select an entry in **Run History** to review its results.
 
-本機檢查評估啟動文件、測試存在、CI 與基本依賴／秘密管理訊號，不會呼叫模型。勾選 AI 後，系統用一次 API 呼叫檢查測試品質、文件與實作一致性、錯誤處理與維護訊號；送出的 repo 證據有長度上限，並驗證模型引用的檔案路徑。AI 呼叫失敗或證據無法核對時，保留本機分數，AI 項目標成未評估並降低覆蓋率，不會補上模擬分數。成本為公開標準 token 價格的估算，實際帳單可能因帳戶方案或折扣不同。
+Local checks look for startup documentation, tests, CI, and basic dependency and secret-management signals without calling a model. When AI checks are enabled, one API call evaluates test quality, consistency between documentation and implementation, error handling, and maintainability signals. Repository evidence sent to the model is length-limited, and cited file paths are validated. If the AI call fails or its evidence cannot be verified, the local score is retained, AI checks are marked as unevaluated, and coverage is reduced; no simulated score is substituted. Cost is estimated using public standard token prices, so the actual bill may vary by account plan or discounts.
 
-### 掃描 Repository
+### Scan a Repository
 
-1. 先依「MCP 模式」啟動後端，並開啟 `http://127.0.0.1:5173`。
-2. 在左側 **MCP Connector** 的 **Repo Path** 輸入要掃描的 repo 路徑。輸入 `.` 代表啟動本專案；其他 repo 請輸入完整路徑。
-3. 點擊 **Connect MCP**。連線成功後會顯示可用工具。
-4. 點擊 **Run Repo Scan**，查看 repo 摘要、品質訊號、最新證據和失敗分析。
+1. Start the backend in MCP mode as described above, then open `http://127.0.0.1:5173`.
+2. In **Repo Path** under **MCP Connector** on the left, enter the repository path to scan. Enter `.` to scan this project, or provide the full path to another repository.
+3. Click **Connect MCP**. Available tools appear after the connection succeeds.
+4. Click **Run Repo Scan** to view the repository summary, quality signals, latest evidence, and failure analysis.
 
-### 執行 Grounded QA
+### Run Grounded QA
 
-1. 設定 repo 路徑並點擊 **Connect MCP**。
-2. 在 **LLM Model** 選擇模型，在 **QA Task** 輸入要調查的問題。
-3. 點擊 **Run Grounded QA**。系統會從 repo 擷取相關程式碼與測試，再用所選模型評估並顯示依據。
+1. Set the repository path and click **Connect MCP**.
+2. Select a model under **LLM Model** and enter the question to investigate under **QA Task**.
+3. Click **Run Grounded QA**. The system retrieves relevant code and tests from the repository, then evaluates the question with the selected model and displays supporting evidence.
 
-Gemini 和 OpenAI 需要在 `.env` 設定對應 API 金鑰；Ollama 需要先在本機啟動 Ollama，並確保選用模型已下載。選擇 **None (No LLM)** 時只取得 repo 證據，不會呼叫外部 LLM。API 金鑰缺少或 LLM 請求失敗時，Grounded QA 會顯示警告或錯誤訊息。
+Gemini and OpenAI require their API keys in `.env`. For Ollama, start it locally and make sure the selected model is downloaded. Selecting **None (No LLM)** retrieves repository evidence without calling an external LLM. Grounded QA displays a warning or error if an API key is missing or an LLM request fails.
 
-### 歷史紀錄
+### Run History
 
-透過後端執行時，評估紀錄會保存於專案的 `data/eval_history.sqlite3`，並在瀏覽器載入；後端無法使用時前端會改用 localStorage。頁面右上角的重設按鈕會清除目前前端顯示及瀏覽器快取的紀錄；它不會刪除 SQLite 中已保存的紀錄。
-
----
-
-## 🧪 測試連到個人 Repo
-
-### 在本地測試
-
-1. 啟動 MCP 模式（見上方）
-2. 在儀表板的 `MCP Connector` 區塊：
-   - 選擇 `local-repo`
-   - 設定 `Repo Path` 為你的專案路徑：
-     - 當前專案：`.`
-     - 其他專案：`/Users/brandonlee/dev/your-project`
-3. 點擊 `Connect MCP` 初始化連接
-4. 點擊 `Run Repo Scan` 執行掃描
-
-### 透過 GitHub Actions 測試
-
-每次 push 或 PR 到 `main`/`master`/`dev` 分支時，CI 會自動執行：
-
-- ✅ Python 語法檢查
-- ✅ 單元測試
-- ✅ 伺服器啟動測試
-- ✅ 程式碼品質檢查
-
-檢視測試結果：前往 GitHub repo 的 `Actions` 頁籤。
+When evaluations run through the backend, records are saved in `data/eval_history.sqlite3` and loaded in the browser. If the backend is unavailable, the frontend uses localStorage instead. The reset button in the top-right corner clears the current frontend view and browser-cached records; it does not delete records saved in SQLite.
 
 ---
 
-## 📊 功能特色
+## 🧪 Test with a Personal Repository
 
-### 模擬評估
+### Test Locally
 
-1. 選擇工作流程、prompt 版本、模型預設、fallback 選項、benchmark 範圍
-2. 點擊 `Run Benchmark`
-3. 查看指標：
-   - 成功率
-   - Hallucination 率
-   - 平均延遲
-   - Token 成本
-   - 任務層級結果
-   - 失敗分析
-4. 在 `Run History` 查看歷史記錄
-5. 使用 `Compare v1/v2` 比較不同 prompt 版本
+1. Start MCP mode (see above).
+2. In the dashboard’s `MCP Connector` section:
+   - Select `local-repo`.
+   - Set `Repo Path` to your project path:
+     - Current project：`.`
+     - Another project: `/Users/brandonlee/dev/your-project`
+3. Click `Connect MCP` to initialize the connection.
+4. Click `Run Repo Scan` to scan the repository.
 
-### MCP 評估
+### Test with GitHub Actions
 
-1. 連接 MCP 伺服器（見上方「測試連到個人 Repo」）
-2. 點擊 `Run Repo Scan` 執行基於 MCP 的 benchmark
-3. 查看：
-   - MCP Tools 列表
-   - 最新證據（Latest Evidence）
-   - 執行結果（Run Results）
-   - 失敗分析（Failure Analysis）
+CI runs automatically on every push or pull request to the `main`, `master`, or `dev` branches:
+
+- ✅ Python syntax check
+- ✅ Unit tests
+- ✅ Server startup test
+- ✅ Code quality checks
+
+View the results in the repository’s `Actions` tab on GitHub.
 
 ---
 
-## 🛠️ 技術架構
+## 📊 Features
+
+### Simulated Evaluation
+
+1. Select a workflow, prompt version, model preset, fallback option, and benchmark scope.
+2. Click `Run Benchmark`.
+3. Review the metrics:
+   - Success rate
+   - Hallucination rate
+   - Average latency
+   - Token cost
+   - Task-level results
+   - Failure analysis
+4. Review past runs in `Run History`.
+5. Use `Compare v1/v2` to compare prompt versions.
+
+### MCP Evaluation
+
+1. Connect to an MCP server (see “Test with a Personal Repository” above).
+2. Click `Run Repo Scan` to run an MCP-based benchmark.
+3. Review:
+   - MCP tools list
+   - Latest evidence
+   - Run results
+   - Failure analysis
+
+---
+
+## 🛠️ Architecture
 
 ```
 Browser (frontend/)
@@ -205,33 +205,33 @@ backend/mcp_servers/local_repo_server.py
 Your Repository
 ```
 
-### MCP 工具
+### MCP Tools
 
-- `repo_summary` - 取得 repo 摘要
-- `read_file` - 讀取檔案內容
-- `search_files` - 搜尋檔案
-- `scan_static_app` - 掃描靜態應用程式
-- `set_repo_root` - 設定 repo 根目錄（執行時期切換）
-- `scan_repo_quality` - 程式碼品質掃描
+- `repo_summary` - Get a repository summary
+- `read_file` - Read file contents
+- `search_files` - Search files
+- `scan_static_app` - Scan a static application
+- `set_repo_root` - Set the repository root at runtime
+- `scan_repo_quality` - Scan repository code quality
 
 ---
 
-## 🔧 開發
+## 🔧 Development
 
-### 執行測試
+### Run Tests
 
 ```bash
 python3 -m unittest discover tests -v
 ```
 
-### 檢查語法
+### Check Syntax
 
 ```bash
 python3 -m py_compile backend/server.py
 python3 -m py_compile backend/mcp_servers/local_repo_server.py
 ```
 
-### 手動測試 MCP 伺服器
+### Test the MCP Server Manually
 
 ```bash
 echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | python3 backend/mcp_servers/local_repo_server.py
@@ -239,34 +239,34 @@ echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | python3 back
 
 ---
 
-## 📝 貢獻
+## 📝 Contributing
 
-請參閱 `CONTRIBUTING.md`。
-
----
-
-## 📚 詳細文件
-
-- **架構說明**：`docs/ARCHITECTURE.md`
-- **AI Agent 協作**：`AGENTS.md`
-- **Claude 協作**：`CLAUDE.md`
+See `CONTRIBUTING.md`.
 
 ---
 
-## 🎯 下一步
+## 📚 Documentation
 
-未來可整合的功能：
+- **Architecture**: `docs/ARCHITECTURE.md`
+- **AI agent guidance**: `AGENTS.md`
+- **Claude guidance**: `CLAUDE.md`
 
-- ✅ Ollama 本地模型執行器
-- ✅ OpenAI 相容 API 執行器
-- ✅ JSON benchmark 檔案
+---
+
+## 🎯 Next Steps
+
+Potential future integrations:
+
+- ✅ Ollama local model runner
+- ✅ OpenAI-compatible API runner
+- ✅ JSON benchmark files
 - ✅ LLM judge
 - ✅ CI regression gate
-- ✅ GitHub MCP 伺服器
-- ✅ Jira MCP 伺服器
+- ✅ GitHub MCP server
+- ✅ Jira MCP server
 
 ---
 
-**專案類型**：AI 工作流程可靠性測試 MVP  
-**技術棧**：Vanilla JS 前端 + Python HTTP 伺服器 + MCP 整合  
-**授權**：（請根據需要補充）
+**Project type**: AI workflow reliability evaluation MVP\
+**Tech stack**: Vanilla JavaScript frontend + Python HTTP server + MCP integration\
+**License**: (Add license details as needed)
